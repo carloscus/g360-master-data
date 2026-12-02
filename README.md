@@ -525,6 +525,15 @@ python scripts\generar_catalogo_db.py --json x.json --db y.db --quiet
 - El build es offline (solo stdlib), escribe en `<db>.tmp` y hace `os.replace()` atómico; `<db>.tmp` se borra al inicio y en `finally`.
 - `incluido=false` es condición del JSON: build permitido con warning en stderr, `s1_universo`/`cruce_s1` vacías, exit 0.
 
+### `reparar_datos.py`
+
+Utilidad manual de mantenimiento de `data/`: repara SKUs como texto (conserva ceros a la izquierda) y agrega columnas de caja a las plantillas (`LARGO_CM`, `ANCHO_CM`, `ALTO_CM`, `PESO_CAJA_KG`, `M3_CAJA`, `M3_UNIDAD`). **NO corre en el flujo automático** (ni en `actualizar_catalogo.bat` ni en `verificar.ps1`). Hace backup antes de escribir nada en `data/`.
+
+```powershell
+python scripts\reparar_datos.py                    # repara SKUs como texto en data/
+python scripts\reparar_datos.py --solo SKU_BX.xlsx # solo agrega columnas de caja a SKU_BX.xlsx
+```
+
 ### `generar_catalogo_base.py`
 
 Genera el catálogo completo desde las tres fuentes.
