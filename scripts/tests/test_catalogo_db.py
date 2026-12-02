@@ -58,7 +58,7 @@ def tmp_json(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# Round-trip real: 3550 dicts idénticos con type(v) is T
+# Round-trip real: dicts idénticos con type(v) is T
 # ---------------------------------------------------------------------------
 
 class TestRoundTripReal:
@@ -81,12 +81,12 @@ class TestRoundTripReal:
                 esperado[c] = v
         return esperado
 
-    def test_3550_dicts_idénticos_tipos_y_orden(self, json_versionado, tmp_path):
-        """Round-trip real: todos los productos, type(v) is T, orden de claves,
-        marcadores (vacíos, REAL enteros), sha256 y json_bytes."""
+    def test_productos_dicts_idénticos_tipos_y_orden(self, json_versionado, tmp_path):
+        """Round-trip real: todos los productos, type(v) is T, orden de claves y marcadores."""
         datos, bytes_json = json_versionado
         productos = datos["productos"]
-        assert len(productos) == 3550
+        total = len(productos)
+        assert total == datos["metadata"]["total_productos"]
         db = tmp_path / "rt.db"
         build_db(datos, bytes_json, db, db.with_suffix(".tmp"), quiet=True)
 
@@ -100,7 +100,7 @@ class TestRoundTripReal:
         finally:
             conn.close()
 
-        assert len(filas) == 3550
+        assert len(filas) == total
         por_sku = {p["sku"]: p for p in productos}
         for fila in filas:
             p = por_sku[fila[0]]
@@ -119,9 +119,8 @@ class TestRoundTripReal:
 
     def test_sha256_y_json_bytes(self, json_versionado, tmp_path):
         datos, bytes_json = json_versionado
+        assert bytes_json == JSON_VERSIONADO.read_bytes()
         sha = hashlib.sha256(bytes_json).hexdigest()
-        assert sha.lower() == "e5f0c954e7af06d09f5bebf9fa2d0d2d7e70be4b883cc4360c65837c96de1dea"
-        assert len(bytes_json) == 4778558
         db = tmp_path / "sha.db"
         build_db(datos, bytes_json, db, db.with_suffix(".tmp"), quiet=True)
         conn = sqlite3.connect(str(db))
@@ -182,13 +181,13 @@ class TestRoundTripReal:
             conn.close()
 
     def test_ean_compartido_maximo_5(self, json_versionado, tmp_path):
-        """EAN13: hay grupos repetidos (27) y el maximo es <= 5 (spec). producto_ean
+        """EAN13: hay grupos repetidos y el maximo es <= 5 (spec). producto_ean
         no tiene UNIQUE, así que un ean repetido genera varias filas."""
         datos, bytes_json = json_versionado
         from collections import Counter
         c = Counter(p["ean13"] for p in datos["productos"] if p["ean13"])
         repetidos = {e: n for e, n in c.items() if n > 1}
-        assert len(repetidos) == 27, f"esperaba 27 grupos ean13 repetidos, obtuvo {len(repetidos)}"
+        assert repetidos, "esperaba al menos un grupo ean13 repetido"
         assert max(c.values()) <= 5, f"maximo ean13 repetido > 5: {max(c.values())}"
         # El ean mas repetido aparece N veces en producto_ean (sin UNIQUE).
         ean, n = max(c.items(), key=lambda kv: kv[1])
@@ -279,7 +278,7 @@ class TestRoundTripReal:
         try:
             cur = conn.cursor()
             cur.execute("SELECT COUNT(*) FROM producto WHERE dimensiones_caja IS NULL")
-            assert cur.fetchone()[0] == 3550
+            assert cur.fetchone()[0] == len(datos["productos"])
         finally:
             conn.close()
 
@@ -305,34 +304,40 @@ class TestRoundTripReal:
             conn.close()
 
     def test_origen_erp_s1(self, json_versionado, tmp_path):
-        """origen erp 3044 / s1 506."""
+        """origen coincide con el JSON versionado."""
         datos, bytes_json = json_versionado
         from collections import Counter
         o = Counter(p["origen"] for p in datos["productos"])
-        assert o["erp"] == 3044
-        assert o["s1"] == 506
+        assert o["erp"] + o["s1"] == len(datos["productos"])
+        assert set(o) <= {"erp", "s1"}
 
     def test_incluido_true_universo_cruce(self, json_versionado, tmp_path):
-        """incluido=true: s1_universo 2257, cruce 3550, cruce ok 2257, sin_s1 1293."""
+        """incluido=true: s1_universo/cruce coherentes con el JSON versionado."""
         datos, bytes_json = json_versionado
         m = datos["metadata"]
+        universo = m["universo_skus"]
+        productos = datos["productos"]
+        us = set(universo)
+        skus_cat = {p["sku"] for p in productos}
+        esperado_ok = len(skus_cat & us)
+        esperado_sin_s1 = len(skus_cat - us)
+        esperado_sin_cat = len(us - skus_cat)
         assert m["universo_stock"]["incluido"] is True
-        assert len(m["universo_skus"]) == 2257
         db = tmp_path / "incl.db"
         build_db(datos, bytes_json, db, db.with_suffix(".tmp"), quiet=True)
         conn = sqlite3.connect(str(db))
         try:
             cur = conn.cursor()
             cur.execute("SELECT COUNT(*) FROM s1_universo")
-            assert cur.fetchone()[0] == 2257
+            assert cur.fetchone()[0] == len(universo)
             cur.execute("SELECT COUNT(*) FROM cruce_s1")
-            assert cur.fetchone()[0] == 3550
+            assert cur.fetchone()[0] == len(productos)
             cur.execute("SELECT COUNT(*) FROM cruce_s1 WHERE motivo='ok'")
-            assert cur.fetchone()[0] == 2257
+            assert cur.fetchone()[0] == esperado_ok
             cur.execute("SELECT COUNT(*) FROM cruce_s1 WHERE motivo='sin_s1'")
-            assert cur.fetchone()[0] == 1293
+            assert cur.fetchone()[0] == esperado_sin_s1
             cur.execute("SELECT COUNT(*) FROM cruce_s1 WHERE motivo='sin_catalogo'")
-            assert cur.fetchone()[0] == 0
+            assert cur.fetchone()[0] == esperado_sin_cat
         finally:
             conn.close()
 

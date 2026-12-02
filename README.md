@@ -61,7 +61,7 @@ g360-master-data/
 │   └── plantilla_precios.xlsx  ← molde vacío (DESC1..6 como fracción)
 │
 ├── output/
-│   └── catalogo_productos.json ← Catálogo generado (~3.550 SKUs) — ÚNICA FUENTE
+│   └── catalogo_productos.json ← Catálogo generado (~3.6k SKUs) — ÚNICA FUENTE
 └── data/
     └── catalogo.db               ← SQLite derivado (regenerable, NO se versiona)
 
@@ -148,6 +148,11 @@ versionado (`output/catalogo_productos.json`). El único skip restante es el
 test de taxonomía contra `g360-stock-api` (integración cross-repo: se omite
 solo si el repo hermano no está presente).
 
+Las expectativas de regresión (total de productos, sha256/bytes, grupos de EAN,
+aritmética del cruce) se **derivan del JSON versionado**, no de cifras
+hardcodeadas: cuando el catálogo se regenera con datos nuevos, los tests siguen
+midiendo el contrato real sin romperse por un conteo viejo.
+
 Variables de entorno: ver `.env.example` (defaults documentados; ninguna es
 obligatoria para generar en modo offline con `G360_S1_CACHE`).
 
@@ -157,10 +162,12 @@ y corre `--check` para confirmar que refleja el artefacto (sha256, conteos,
 `user_version`, 7 tablas). Si falla, imprime `BD obsoleta o dañada: regenerar`.
 El build es offline (solo stdlib) y no toca `output/`.
 
-Aritmética del cruce (`cruce_s1`, `incluido=true`): `ok=2257` (catálogo∩universo),
-`sin_catalogo=0` (universo∖catálogo), `sin_s1=1293` (catálogo∖universo), unión=3550.
-Los δ=10 SKUs son filtrados upstream (no huecos): el universo S1 trae 2267 crudos
-de los cuales 10 no pasan el filtro de taxonomía, quedando 2257 únicos publicados.
+Aritmética del cruce (`cruce_s1`, `incluido=true`) en la corrida del 2026-12-02:
+`ok=2225` (catálogo∩universo), `sin_catalogo=0` (universo∖catálogo),
+`sin_s1=1397` (catálogo∖universo), unión=3622. El universo S1 trae 2231 SKUs
+crudos; `universo_skus` publica los 2225 vendibles (excluye líneas de proceso)
+y todos están en el catálogo. Las cifras exactas salen de
+`metadata.universo_skus`, no del README.
 
 Para operar sin ayuda (consultas, diagnóstico de fallos, dónde vive cada
 regla): **`docs/MANUAL.md`**.
@@ -348,7 +355,7 @@ en guía (SKU_BX) ∨ stock > 0 ∨ compromiso > 0 ∨ (vigente ∧ precio > 0)
 | SKU con stock/compromiso y **sin precio** | **Incluido** con `cotizable: false`, `por_activar: true` |
 | SKUs duplicados en ERP | Solo el primero |
 | SKUs en guía sin ERP | Advertencia y se omiten (ej. `04058`) |
-| **Productos finales** | **3.550 SKUs** |
+| **Productos finales** | **3.622 SKUs** en la corrida del 2026-12-02 (el vigente es `metadata.total_productos`) |
 
 El precio ya **no decide la presencia**: decide la **cotizabilidad**. Un SKU sin
 precio puede estar publicado (hay producto físico), pero se marca `por_activar`
@@ -368,8 +375,9 @@ Crayola), pero para venta se publica además `categoria_venta`:
 | `REVISION_VENTA` | Está en el catálogo (hay producto), pero **no se cotiza** hasta que comercial revise |
 
 `REVISION_VENTA` agrupa MATERIALES, INDUSTRIAL, CIPTECH, PUBLICIDAD,
-DESCARTE Y VARIOS, OTROS, etc. La distribución actual: **REVISION_VENTA 1.152 /
-VINIFAN 972 / REPRESENTADAS 838 / VINIBALL 576**.
+DESCARTE Y VARIOS, OTROS, etc. Distribución de la corrida del 2026-12-02:
+**REVISION_VENTA 1.244 / VINIFAN 949 / REPRESENTADAS 839 / VINIBALL 590**
+(el vigente sale de `metadata.estadisticas.por_categoria_venta`).
 
 > **`OTROS` (14) ≠ `VARIOS` (99).** No son dos nombres para lo mismo: la
 > desambiguación no la hace el nombre de la línea sino la jerarquía validada
@@ -408,11 +416,11 @@ universo de stock entró y si hubo SKUs con movimiento que no se publicaron:
 ```json
 "regla_inclusion": "en guia ∨ stock > 0 ∨ compromiso > 0 ∨ (vigente ∧ precio > 0)",
 "exclusiones": {
-  "linea_proceso": 6538,
-  "sin_precio_ni_movimiento": 2227,
-  "descontinuado_sin_guia_ni_stock": 427
+  "linea_proceso": 6599,
+  "sin_precio_ni_movimiento": 2386,
+  "descontinuado_sin_guia_ni_stock": 450
 },
-"universo_stock": { "incluido": true, "skus": 2267, "con_stock": 2267, "con_compromiso": 672, "error": "" },
+"universo_stock": { "incluido": true, "skus": 2231, "con_stock": 2231, "con_compromiso": 804, "error": "", "sin_taxonomia_s1": 0, "previo_skus": 2230, "variacion": 0.0004 },
 "universo_skus": ["016763", "..."],
 "cobertura_faltante": []
 ```
@@ -433,8 +441,8 @@ del anterior (suele ser una fuente faltante, no menos productos).
 | Campo | Fuente | Notas |
 |-------|--------|-------|
 | sku, nombre | PRODUCTOS.xls / S1 | | |
-| ean13 | PRODUCTOS.xls | ~36% tiene valor |
-| ean14 | PRODUCTOS.xls | ~29% tiene valor |
+| ean13 | PRODUCTOS.xls | ~35% tiene valor |
+| ean14 | PRODUCTOS.xls | ~28% tiene valor |
 | peso_kg | PRODUCTOS.xls | |
 | linea, grupo, tipo, familia | PRODUCTOS.xls / S1 (nombres) | `linea` es el **código canónico** (2 chars); el nombre va en `linea_nombre`. Grupo/tipo/familia salen **sin** el código del S1 (`03 - BORRADOR` → `BORRADOR`) |
 | grupo_id, tipo_id, familia_id | KARDEX (IDs de 2 chars) | Los IDs de jerarquía para filtrar sin leer el KARDEX. Sin calce directo se resuelven **por nombre** contra el maestro (verificado por línea, nunca adivinando): ~99.8% de cobertura; lo que queda vacío es que el KARDEX no conoce esa combinación |
@@ -443,7 +451,7 @@ del anterior (suele ser una fuente faltante, no menos productos).
 | linea_codigo | Mapa estático + desambiguación por grupo | SKUs Crayola (`C*`) usan su prefijo como línea propia (CA/CB/CC/CD/CE/CF/CG → REPRESENTADAS); líneas ERP genéricas (72/76/77/79) quedan 100% VINIFAN. Grupo desempata cuando el nombre es ambiguo (`ACCESORIOS|PINCELES`→`CD`) |
 | categoria | Marca > línea | La **marca manda**: todo SKU `C*` es `REPRESENTADAS` con línea propia (su prefijo de 2 letras), aunque la línea del ERP sea genérica o la sub-marca aún no exista en la taxonomía. Para el resto, la categoría sale de la línea |
 | categoria_venta | Derivada de `categoria` | `VINIBALL` / `VINIFAN` / `REPRESENTADAS`, o `REVISION_VENTA` para el resto |
-| un_bx | SKU_BX.xlsx | 29% tiene valor definido (1 por default) |
+| un_bx | SKU_BX.xlsx | ~28% tiene valor definido (1 por default) |
 | orden | SKU_BX.xlsx (col A) | Índice maestro — orden ascendente |
 | estado_linea | SKU_BX.xlsx (col D) | NACIONAL, IMPORTADO, NUEVO, TRADICIONAL |
 | precio | PRODUCTOS.xls | |
@@ -659,9 +667,9 @@ pendiente, no bloquean). El BAT la ejecuta después de generar: si hay errores,
 **no sube el catálogo**.
 
 > Un catálogo generado sin universo de stock es un **error**, no un aviso:
-> pierde los SKUs con despacho que no están en SKU_BX (212 en la última
-> corrida). Si el API de stock no responde, reintenta 3 veces y, si sigue
-> caído, regenera antes de subir.
+> pierde los SKUs con despacho que no están en el ERP (425 en la corrida
+> actual, `estadisticas.solo_s1`). Si el API de stock no responde, reintenta
+> 3 veces y, si sigue caído, regenera antes de subir.
 
 ### Sub-marca Crayola nueva
 
@@ -723,6 +731,11 @@ cobertura, universo S1, IDs de jerarquía y almacenes por SKU), contrato de enca
 duplicados, columnas corridas, anclas del S1, cajas/m³), revisión de guía,
 robustez de la validación y BD derivada (32 tests: build, `--check`, sha256, invariantes y regresión).
 
+Los tests de la BD derivada **derivan sus expectativas del JSON versionado**
+(`metadata.total_productos`, `len(productos)`, `metadata.universo_skus`) y
+verifican sha256/bytes por consistencia con ese mismo artefacto: no hay totales
+ni hashes hardcodeados que se rompan al regenerar el catálogo.
+
 ---
 ## Versionado del contrato (semver)
 
@@ -771,7 +784,7 @@ tener que regenerar desde cero.
 
 > El catálogo **no es fuente de stock**: los campos de movimiento son diagnóstico de generación, no contenido del catálogo. El dato de stock vivo vive en `/api/v1/stock` de `g360-stock-api` (TTL 10 min) y se valida por SKU.
 
-> **Campos RESERVADOS:** poblar un campo RESERVADO (`dimensiones_caja`, hoy `null` en el 100% de los 3550 SKU) con su tipo y nulabilidad actuales es **refresco de contenido**, no un bump: no cambia nombre, tipo, nulabilidad ni significado del contrato. Sí sería MAJOR convertirlo en obligatorio, cambiar su tipo o redefinir su semántica.
+> **Campos RESERVADOS:** poblar un campo RESERVADO (`dimensiones_caja`, hoy `null` en el 100% de los SKU de la corrida actual) con su tipo y nulabilidad actuales es **refresco de contenido**, no un bump: no cambia nombre, tipo, nulabilidad ni significado del contrato. Sí sería MAJOR convertirlo en obligatorio, cambiar su tipo o redefinir su semántica.
 
 ### Alcance de ESTABLE
 
@@ -797,9 +810,11 @@ Los flags de negocio y la regla de inclusión se introdujeron en **v3.6.0**; el 
 
 ## Output JSON
 
-> **Ejemplo coherente con el artefacto real** (`output/catalogo_productos.json`,
-> ya publicado con `metadata.contract_version = "3.8.0"` vía el script
-> determinista). Los campos `source_erp`, `source_un_bx`, `source_stock`,
+> **Ejemplo ilustrativo del artefacto real** (`output/catalogo_productos.json`,
+> hoy con `metadata.contract_version = "3.8.0"` vía el script determinista).
+> Cifras y valores de producto corresponden a la corrida del 2026-12-02 y
+> cambian al regenerar: lo contractual es el nombre, tipo y semántica de cada
+> campo (§ Versionado). Los campos `source_erp`, `source_un_bx`, `source_stock`,
 > `regla_inclusion`, `exclusiones` y `universo_stock` están **DEPRECADOS**:
 > se siguen emitiendo pero no se recomiendan para nuevas integraciones;
 > su sustituto es `fuentes` (con sha256) para trazabilidad de archivo.
@@ -810,42 +825,42 @@ Los flags de negocio y la regla de inclusión se introdujeron en **v3.6.0**; el 
   "metadata": {
     "version": "3.8.0",
     "contract_version": "3.8.0",
-    "generated_at": "2026-10-26T09:47:24.067439",
+    "generated_at": "2026-12-02T09:52:58.049255",
     "source_erp": "PRODUCTOS.xls",
     "source_un_bx": "SKU_BX.xlsx",
     "source_stock": "http://appweb.cipsa.com.pe:8054/...",
     "fuentes": [
-      { "archivo": "PRODUCTOS.xls", "bytes": 4844312, "sha256": "2dbbbf8b9669cc52", "modificado": "2026-10-20T16:16:53" },
-      { "archivo": "SKU_BX.xlsx", "bytes": 37266, "sha256": "e910d11c282f85b0", "modificado": "2026-09-21T23:37:32" }
+      { "archivo": "PRODUCTOS.xls", "bytes": 5007672, "sha256": "9bc574e3f85b940b", "modificado": "2026-12-01T21:49:20" },
+      { "archivo": "SKU_BX.xlsx", "bytes": 115935, "sha256": "19fdf0f9c4b0b6cd", "modificado": "2026-10-22T20:27:09" }
     ],
-    "total_productos": 3550,
+    "total_productos": 3622,
     "estadisticas": {
-      "sin_ean13": 2295,
-      "con_ean14": 1017,
-      "sin_unbx": 2528,
+      "sin_ean13": 2365,
+      "con_ean14": 1019,
+      "sin_unbx": 2600,
       "con_unbx": 1022,
       "con_caja": 0,
-      "descontinuados": 363,
+      "descontinuados": 375,
       "sin_linea_codigo": 0,
       "con_linea_otros": 0,
-      "con_um": 3549,
-      "con_ids_jerarquia": 3544,
-      "ids_por_nombre": 39,
-      "con_almacenes": 3505,
+      "con_um": 3621,
+      "con_ids_jerarquia": 3615,
+      "ids_por_nombre": 29,
+      "con_almacenes": 3586,
       "en_guia": 1022,
-      "con_compromiso": 672,
-      "por_activar": 791,
-      "cotizables": 2759,
+      "con_compromiso": 804,
+      "por_activar": 716,
+      "cotizables": 2906,
       "derivados": 0,
-      "solo_s1": 506,
+      "solo_s1": 425,
       "por_categoria_venta": {
-        "REVISION_VENTA": 1175,
-        "VINIFAN": 948,
-        "REPRESENTADAS": 838,
-        "VINIBALL": 589
+        "REVISION_VENTA": 1244,
+        "VINIFAN": 949,
+        "REPRESENTADAS": 839,
+        "VINIBALL": 590
       },
-      "por_categoria": { "VINIFAN": 948, "REPRESENTADAS": 838, "VINIBALL": 589, "INDUSTRIAL": 447 },
-      "por_linea": { "85": 776, "01": 536, "78": 394, "80": 310, "...": "..." },
+      "por_categoria": { "VINIFAN": 949, "REPRESENTADAS": 839, "VINIBALL": 590, "INDUSTRIAL": 430 },
+      "por_linea": { "85": 777, "01": 537, "78": 395, "80": 311, "...": "..." },
       "por_estado_linea": { "NUEVO": 406, "IMPORTADO": 285, "TRADICIONAL": 191, "NACIONAL": 140 }
     },
     "categorias_por_linea": { "01": "VINIBALL", "78": "VINIFAN", "CA": "REPRESENTADAS", "...": "..." },
@@ -855,11 +870,11 @@ Los flags de negocio y la regla de inclusión se introdujeron en **v3.6.0**; el 
     "lineas_nombre_a_codigo": { "PELOTAS": "01", "ARCHIVO": "78", "MANUALIDADES": "CE", "...": "..." },
     "lineas_grupo_a_codigo": { "ACCESORIOS|PINCELES": "CD" },
     "exclusiones": {
-      "linea_proceso": 6538,
-      "sin_precio_ni_movimiento": 2236,
-      "descontinuado_sin_guia_ni_stock": 446
+      "linea_proceso": 6599,
+      "sin_precio_ni_movimiento": 2386,
+      "descontinuado_sin_guia_ni_stock": 450
     },
-    "universo_stock": { "incluido": true, "skus": 2267, "con_stock": 2267, "con_compromiso": 672, "error": "", "previo_skus": 2267, "variacion": 0.0 },
+    "universo_stock": { "incluido": true, "skus": 2231, "con_stock": 2231, "con_compromiso": 804, "error": "", "sin_taxonomia_s1": 0, "previo_skus": 2230, "variacion": 0.0004 },
     "universo_skus": ["016763", "..."],
     "cobertura_faltante": [],
     "almacenes": {
@@ -881,9 +896,9 @@ Los flags de negocio y la regla de inclusión se introdujeron en **v3.6.0**; el 
       "linea": "01",
       "linea_nombre": "PELOTAS",
       "grupo": "IMPORTADA VINIBALL",
-      "grupo_id": "01",
+      "grupo_id": "19",
       "tipo": "PU",
-      "tipo_id": "02",
+      "tipo_id": "07",
       "familia": "FUTBOL",
       "familia_id": "01",
       "um": "UND",
@@ -910,8 +925,8 @@ Los flags de negocio y la regla de inclusión se introdujeron en **v3.6.0**; el 
       "por_activar": false,
       "derivado_de": "",
       "origen": "erp",
-      "stock_snapshot": 621,
-      "predespacho_snapshot": 229,
+      "stock_snapshot": 219,
+      "predespacho_snapshot": 150,
       "keywords": ["01", "FUTBOL", "FUTURE", "PELOTAS", "VINIBALL"]
     }
   ]
