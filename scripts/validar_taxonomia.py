@@ -15,6 +15,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+from contratos import cargar_lineas
+
 RAIZ = Path(__file__).resolve().parent.parent
 CATALOGO_POR_DEFECTO = RAIZ / "output" / "catalogo_productos.json"
 
@@ -55,37 +57,6 @@ def _dict_de_fuente(ruta_fuente: Path, nombre_constante: str) -> ast.Dict | None
         if isinstance(nodo.value, ast.Dict):
             return nodo.value
     return None
-
-
-def _claves_duplicadas(ruta_fuente: Path, nombre_constante: str) -> list[str]:
-    """Claves repetidas en un dict literal del fuente (AST).
-
-    En un dict de Python una clave repetida no avisa: gana la ultima. Por eso
-    la taxonomia podia "cambiar" sin que nadie se diera cuenta.
-    """
-    d = _dict_de_fuente(ruta_fuente, nombre_constante)
-    if d is None:
-        return []
-    repetidas: list[str] = []
-    vistas: set[str] = set()
-    for key in d.keys:
-        if isinstance(key, ast.Constant) and isinstance(key.value, str):
-            if key.value in vistas:
-                repetidas.append(key.value)
-            vistas.add(key.value)
-    return repetidas
-
-
-def _taxonomia_de_fuente(ruta_fuente: Path, nombre_constante: str) -> dict[str, str]:
-    """Dict literal simple {str: str} de una constante del fuente."""
-    d = _dict_de_fuente(ruta_fuente, nombre_constante)
-    if d is None:
-        return {}
-    mapa: dict[str, str] = {}
-    for k, v in zip(d.keys, d.values):
-        if isinstance(k, ast.Constant) and isinstance(v, ast.Constant):
-            mapa[str(k.value)] = str(v.value)
-    return mapa
 
 
 def _taxonomia_api_stock(ruta: Path) -> dict[str, str] | None:
@@ -172,18 +143,26 @@ def _check_metadata_publicada(ps, meta, errores) -> None:
 
 
 def _check_fuentes_taxonomia(raiz, meta, errores, avisos) -> None:
-    """Checks 7-8b: la taxonomia del generador sin claves duplicadas, la
-    misma que declara g360-stock-api (el API y el catalogo no se
-    contradicen) y las sub-marcas Crayola publicadas al vuelo (aviso de
-    mantenimiento, no error)."""
+    """Checks 7-8b: la taxonomia cargada de config/lineas.json sin claves
+    duplicadas, la misma que declara g360-stock-api (el API y el catalogo no
+    se contradicen) y las sub-marcas Crayola publicadas al vuelo (aviso de
+    mantenimiento, no error).
+
+    Ya no lee scripts/generar_catalogo_base.py por AST: la fuente de verdad
+    es config/lineas.json via contratos.cargar_lineas().
+    """
     cat_por_linea = meta.get("categorias_por_linea", {})
-    for cod in _claves_duplicadas(
-        raiz / "scripts" / "generar_catalogo_base.py", "CATEGORIA_POR_LINEA"
-    ):
-        errores.append(
-            f"ALERTA: CATEGORIA_POR_LINEA tiene la clave duplicada '{cod}' "
-            "(gana la ultima en silencio)"
-        )
+
+    config = cargar_lineas(raiz / "config" / "lineas.json")
+
+    # Cada entrada de claves_duplicadas => error BLOQUEANTE con el mensaje
+    # exacto del loader.
+    for entrada in config.get("claves_duplicadas", []):
+        errores.append(f"ALERTA: {entrada}")
+
+    # Los avisos del loader son de mantenimiento, no bloquean.
+    for aviso in config.get("avisos", []):
+        avisos.append(aviso)
 
     api_ruta = raiz.parent / "g360-stock-api" / "app" / "core" / "constants.py"
     tax_api = _taxonomia_api_stock(api_ruta)
@@ -199,23 +178,22 @@ def _check_fuentes_taxonomia(raiz, meta, errores, avisos) -> None:
                     "contradicen)"
                 )
 
-    # Sub-marcas Crayola publicadas al vuelo: si no estan fijas en
-    # CATEGORIA_POR_LINEA, la taxonomia depende de cada generacion.
-    taxonomia_codigo = _taxonomia_de_fuente(
-        raiz / "scripts" / "generar_catalogo_base.py", "CATEGORIA_POR_LINEA"
-    )
+    # Sub-marcas Crayola publicadas al vuelo: si no estan fijas en la
+    # taxonomia cargada (config/lineas.json), la taxonomia depende de cada
+    # generacion. Se avisa para que queden fijas en config/lineas.json.
+    categoria_por_linea_cargada = config.get("categoria_por_linea", {})
     for cod, cat in sorted(cat_por_linea.items()):
         if (
             isinstance(cod, str)
             and len(cod) == 2
             and cod.startswith("C")
             and cod[1].isalpha()
-            and cod not in taxonomia_codigo
+            and cod not in categoria_por_linea_cargada
         ):
             avisos.append(
                 f"AVISO: linea {cod} -> {cat} publicada al vuelo pero no esta "
-                "fija en CATEGORIA_POR_LINEA (agregala al generador y a "
-                "CATEGORIAS del API)"
+                "fija en CATEGORIA_POR_LINEA (agregala en config/lineas.json y "
+                "en CATEGORIAS del API)"
             )
 
 

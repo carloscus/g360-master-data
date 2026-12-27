@@ -636,6 +636,22 @@ ALMACENES_S1: tuple[str, ...] = ("121", "129", "VES", "118", "122", "40", "106",
 RAIZ = Path(__file__).resolve().parent.parent
 RUTA_CONFIG_ALMACENES = RAIZ / "config" / "almacenes.json"
 RUTA_GUIA_IGNORADOS = RAIZ / "config" / "guia_ignorados.json"
+RUTA_CONFIG_LINEAS = RAIZ / "config" / "lineas.json"
+
+# Los 7 bloques de taxonomia de linea y las claves de primer nivel que se
+# reconocen en config/lineas.json (cualquier otra se reporta como desconocida
+# pero no invalida la config).
+BLOQUES_LINEAS = (
+    "categoria_por_linea",
+    "prefijos_categoria_auto",
+    "categoria_default",
+    "linea_nombre_a_codigo",
+    "linea_grupo_a_codigo",
+    "lineas_excluir",
+    "lineas_proceso_codigos",
+)
+
+_CLAVES_TOP_CONOCIDAS = {"version", "descripcion"} | set(BLOQUES_LINEAS)
 
 _almacenes_cache: dict | None = None
 
@@ -723,6 +739,234 @@ def cargar_guia_ignorados(ruta=None) -> dict[str, str]:
         return {str(k).strip().upper(): str(v) for k, v in ignorados.items()}
     except (OSError, ValueError):
         return {}
+
+
+class _ParesDict(dict):
+    """dict que conserva los pares crudos (clave, valor) de cada objeto JSON.
+
+    `json.loads` colapsa claves duplicadas (gana la ultima sin avisar). Esta
+    clase guarda `_pares` para poder detectar duplicados sobre el texto crudo,
+    tal como exige el contrato de config/lineas.json.
+    """
+
+    def __init__(self, pares, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._pares = list(pares)
+
+
+def _pares_dict_hook(pares):
+    """object_pairs_hook: conserva pares crudos en lugar de colapsar duplicados."""
+    return _ParesDict(pares, pares)
+
+
+def _dup_claves(pares) -> list[str]:
+    """Claves normalizadas repetidas en una lista de pares (texto JSON crudo).
+
+    Una entrada por clave duplicada, en orden de aparicion del duplicado.
+    """
+    vistas: set[str] = set()
+    reportadas: set[str] = set()
+    out: list[str] = []
+    for clave, _valor in pares:
+        if not isinstance(clave, str):
+            continue
+        norm = clave.strip().upper()
+        if norm in vistas and norm not in reportadas:
+            out.append(norm)
+            reportadas.add(norm)
+        vistas.add(norm)
+    return out
+
+
+def _bloque_dict_valido(bloque) -> bool:
+    """True si bloque es un dict {str: str} (claves y valores str)."""
+    if not isinstance(bloque, dict):
+        return False
+    return all(isinstance(k, str) and isinstance(v, str) for k, v in bloque.items())
+
+
+def _prefijos_validos(prefijos) -> bool:
+    """True si es lista de listas [codigo, categoria] con ambos elementos str."""
+    if not isinstance(prefijos, list):
+        return False
+    for elem in prefijos:
+        if not isinstance(elem, list) or len(elem) != 2:
+            return False
+        if not all(isinstance(x, str) for x in elem):
+            return False
+    return True
+
+
+def _lista_str_valida(lista) -> bool:
+    return isinstance(lista, list) and all(isinstance(x, str) for x in lista)
+
+
+def _parse_linea_grupo(mapa: dict) -> dict[tuple[str, str], str]:
+    """Convierte {"LINEA|GRUPO": codigo} en {("LINEA", "GRUPO"): codigo}.
+
+    Solo se aceptan claves str con EXACTAMENTE un "|". Cada lado (y el codigo)
+    se normaliza con .strip().upper(). Se ignoran, sin lanzar excepcion, claves
+    sin "|", con mas de un "|", no-str, o con algun lado vacio.
+    """
+    resultado: dict[tuple[str, str], str] = {}
+    for clave, valor in mapa.items():
+        if not isinstance(clave, str):
+            continue
+        if clave.count("|") != 1:
+            continue
+        linea, grupo = clave.split("|")
+        linea = linea.strip().upper()
+        grupo = grupo.strip().upper()
+        if not linea or not grupo:
+            continue
+        codigo = str(valor).strip().upper() if valor is not None else ""
+        resultado[(linea, grupo)] = codigo
+    return resultado
+
+
+def cargar_lineas(ruta=None) -> dict:
+    """Carga la taxonomia de lineas desde config/lineas.json.
+
+    Devuelve un dict con exactamente 10 claves: los 7 bloques de taxonomia,
+    `fuente` ("config"|"default"), `avisos` y `claves_duplicadas`. Nunca lanza
+    excepcion: ante cualquier problema (archivo ausente, JSON roto, raiz no
+    dict, bloque faltante, tipo invalido o duplicado) hace fallback total a
+    una copia independiente de LINEAS_DEFAULT (fuente="default") sin mezclar
+    bloques del archivo invalido con el default.
+    """
+    from lineas_default import LINEAS_DEFAULT
+
+    import copy
+
+    p = Path(ruta) if ruta else RUTA_CONFIG_LINEAS
+
+    def fallback(motivo: str, duplicados: list[str] | None = None) -> dict:
+        bloques = {
+            clave: copy.deepcopy(LINEAS_DEFAULT[clave]) for clave in BLOQUES_LINEAS
+        }
+        resultado = dict(bloques)
+        resultado["fuente"] = "default"
+        resultado["avisos"] = [motivo]
+        resultado["claves_duplicadas"] = duplicados or []
+        return resultado
+
+    if not p.exists():
+        return fallback(
+            f"no existe {p.name}: se usa la taxonomia por defecto de lineas_default"
+        )
+
+    try:
+        texto = p.read_text(encoding="utf-8-sig")
+    except OSError as e:
+        return fallback(
+            f"no se pudo leer {p.name} ({e}): se usa la taxonomia por defecto"
+        )
+
+    try:
+        config_raw = json.loads(texto, object_pairs_hook=_pares_dict_hook)
+    except (ValueError, json.JSONDecodeError) as e:
+        return fallback(
+            f"{p.name} JSON invalido ({e}): se usa la taxonomia por defecto"
+        )
+
+    if not isinstance(config_raw, dict):
+        return fallback(
+            f"{p.name}: raiz no es un objeto JSON; se usa la taxonomia por defecto"
+        )
+
+    # --- Duplicados sobre texto JSON crudo (raiz + bloques tipo dict) ---
+    duplicados: list[str] = []
+    pares_raiz = getattr(config_raw, "_pares", None)
+    if pares_raiz is not None:
+        for clave_dup in _dup_claves(pares_raiz):
+            duplicados.append(
+                f"duplicado en config/lineas.json: bloque '<raiz>', clave '{clave_dup}'"
+            )
+    for bloque in (
+        "categoria_por_linea",
+        "linea_nombre_a_codigo",
+        "linea_grupo_a_codigo",
+    ):
+        bl = config_raw.get(bloque)
+        if not isinstance(bl, dict):
+            continue
+        pares = getattr(bl, "_pares", None)
+        if pares is None:
+            continue
+        for clave_dup in _dup_claves(pares):
+            duplicados.append(
+                f"duplicado en config/lineas.json: bloque '{bloque}', clave '{clave_dup}'"
+            )
+
+    # --- Validacion de tipos de los 7 bloques ---
+    def bloque_invalido() -> bool:
+        if not _bloque_dict_valido(config_raw.get("categoria_por_linea")):
+            return True
+        if not _prefijos_validos(config_raw.get("prefijos_categoria_auto")):
+            return True
+        if not isinstance(config_raw.get("categoria_default"), str):
+            return True
+        if not _bloque_dict_valido(config_raw.get("linea_nombre_a_codigo")):
+            return True
+        if not _bloque_dict_valido(config_raw.get("linea_grupo_a_codigo")):
+            return True
+        if not _lista_str_valida(config_raw.get("lineas_excluir")):
+            return True
+        if not _lista_str_valida(config_raw.get("lineas_proceso_codigos")):
+            return True
+        return False
+
+    if bloque_invalido() or duplicados:
+        motivo = (
+            f"{p.name} tiene bloques invalidos o claves duplicadas; "
+            "se usa la taxonomia por defecto de lineas_default"
+        )
+        return fallback(motivo, duplicados)
+
+    # --- Normalizacion de bloques (strip().upper(), orden estable) ---
+    categoria_por_linea = {
+        k.strip().upper(): v.strip().upper()
+        for k, v in config_raw["categoria_por_linea"].items()
+    }
+    prefijos_categoria_auto = [
+        [e[0].strip().upper(), e[1].strip().upper()]
+        for e in config_raw["prefijos_categoria_auto"]
+    ]
+    categoria_default = config_raw["categoria_default"].strip().upper()
+    linea_nombre_a_codigo = {
+        k.strip().upper(): v.strip().upper()
+        for k, v in config_raw["linea_nombre_a_codigo"].items()
+    }
+    linea_grupo_a_codigo: dict[str, str] = {}
+    for k, v in config_raw["linea_grupo_a_codigo"].items():
+        kn = k.strip().upper()
+        if kn.count("|") == 1:
+            linea, grupo = kn.split("|")
+            kn = f"{linea.strip().upper()}|{grupo.strip().upper()}"
+        linea_grupo_a_codigo[kn] = str(v).strip().upper()
+    lineas_excluir = [e.strip().upper() for e in config_raw["lineas_excluir"]]
+    lineas_proceso_codigos = [
+        e.strip().upper() for e in config_raw["lineas_proceso_codigos"]
+    ]
+
+    # --- Claves desconocidas de primer nivel (avisos no fatales) ---
+    avisos: list[str] = []
+    for clave in config_raw.keys():
+        if clave not in _CLAVES_TOP_CONOCIDAS:
+            avisos.append(f"clave desconocida en config/lineas.json: '{clave}'")
+
+    return {
+        "categoria_por_linea": categoria_por_linea,
+        "prefijos_categoria_auto": prefijos_categoria_auto,
+        "categoria_default": categoria_default,
+        "linea_nombre_a_codigo": linea_nombre_a_codigo,
+        "linea_grupo_a_codigo": linea_grupo_a_codigo,
+        "lineas_excluir": lineas_excluir,
+        "lineas_proceso_codigos": lineas_proceso_codigos,
+        "fuente": "config",
+        "avisos": avisos,
+        "claves_duplicadas": [],
+    }
 
 
 # Palabras que ocupan la columna del SKU y NO son SKU.

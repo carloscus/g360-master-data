@@ -144,7 +144,8 @@ class TestPrefijo52Quitado:
         assert asignar_categoria("52") == "INDUMENTARIA"
 
     def test_prefijo_52_materiales_ya_no_esta(self):
-        assert ("52", "MATERIALES") not in PREFIJOS_CATEGORIA_AUTO
+        pares = [tuple(p) for p in PREFIJOS_CATEGORIA_AUTO]
+        assert ("52", "MATERIALES") not in pares
 
 
 class TestConsistenciaTaxonomia:

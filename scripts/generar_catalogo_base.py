@@ -64,6 +64,7 @@ from contratos import (
     calcular_m3,
     cargar_almacenes,
     cargar_guia_ignorados,
+    cargar_lineas,
     emparejar_skus,
     huella_fuente,
     indice_jerarquia_por_nombre,
@@ -73,6 +74,7 @@ from contratos import (
     resolver_xls,
     resolver_xlsx,
     sku_texto,
+    _parse_linea_grupo,
 )
 
 try:
@@ -88,116 +90,42 @@ except ImportError:
     sys.exit(1)
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Taxonomía canónica: línea (CÓDIGO) → categoría
-#
-# Clave por CODIGO de 2 chars, no por nombre: el codigo es estable y el
-# nombre puede venir escrito de varias formas. Esta taxonomia es la MISMA
-# que aplica el API de stock (g360-stock-api/app/core/constants.py) para que
-# /stock y /catalog no se contradigan, y se publica en el metadata del
-# catalogo para que ningun consumidor la duplique a mano.
+# Taxonomia de lineas: ahora se deriva de config/lineas.json via
+# contratos.cargar_lineas() (una sola carga al importar). Los 7 bloques y los
+# alias publicados a continuacion son el contrato entre el generador, el
+# validador y config/lineas.json.
 # ─────────────────────────────────────────────────────────────────────────────
-CATEGORIA_POR_LINEA: dict[str, str] = {
-    # Negocio core
-    "01": "VINIBALL",
-    "MA": "VINIBALL",
-    "14": "VINIBALL",
-    "AD": "VINIBALL",
-    "02": "VINIFAN",
-    "09": "VINIFAN",
-    "11": "VINIFAN",
-    "72": "VINIFAN",
-    "73": "VINIFAN",
-    "75": "VINIFAN",
-    "76": "VINIFAN",
-    "77": "VINIFAN",
-    "78": "VINIFAN",
-    "79": "VINIFAN",
-    "CE": "REPRESENTADAS",
-    "CF": "REPRESENTADAS",
-    "CA": "REPRESENTADAS",
-    "CB": "REPRESENTADAS",
-    "CC": "REPRESENTADAS",
-    "CD": "REPRESENTADAS",
-    # CG = JUGUETES (Silly Putty y demás juguetes Crayola). Se validó sobre
-    # los 68.003 artículos del KARDEX: la regla "todo C* es Crayola" tiene 0
-    # falsos positivos y CG es una sub-marca más, no una línea ajena.
-    "CG": "REPRESENTADAS",
-    "57": "INDUMENTARIA",
-    # OJO: "52" estaba DUPLICADO en este dict (INDUMENTARIA arriba y
-    # MATERIALES abajo). En un literal de dict la clave repetida no avisa:
-    # gana la última y la taxonomía publicada quedaba mintiendo. Se dejó una
-    # sola vez, alineada con g360-stock-api/app/core/constants.py.
-    "52": "INDUMENTARIA",
-    "85": "REPRESENTADAS",
-    "80": "PUBLICIDAD",
-    "81": "PUBLICIDAD",
-    # Areas operativas (no core)
-    "20": "INDUSTRIAL",
-    "21": "INDUSTRIAL",
-    "22": "INDUSTRIAL",
-    "23": "INDUSTRIAL",
-    "30": "CIPTECH",
-    "31": "CIPTECH",
-    "32": "CIPTECH",
-    "33": "CIPTECH",
-    "34": "CIPTECH",
-    "35": "CIPTECH",
-    "36": "CIPTECH",
-    "37": "CIPTECH",
-    "38": "CIPTECH",
-    "39": "CIPTECH",
-    "40": "MATERIALES",
-    "41": "MATERIALES",
-    "50": "MATERIALES",
-    "51": "MATERIALES",
-    "53": "MATERIALES",
-    "54": "MATERIALES",
-    "55": "MATERIALES",
-    "60": "DESCARTE Y VARIOS",
-    "65": "DESCARTE Y VARIOS",
-    "98": "DESCARTE Y VARIOS",
-    "70": "PRODUCCION",
-    # 99 (VARIOS) la usan ~50 productos del ERP pero no estaba en el mapa:
-    # caian en el default OTROS sin que la taxonomia publicada lo dijera.
-    # Se declara explicitamente para que /stock y /catalog la resuelvan igual.
-    "99": "OTROS",
-    # OTROS es el estado terminal de la ficha S1 sin taxonomia (ver fallback
-    # en productos_desde_universo): tiene que estar declarado, o el validador
-    # rechaza esos productos por "linea no publicada" aunque sean legitimos.
-    "OTROS": "OTROS",
-}
+# Una sola carga al importar. _LINEAS es la fuente de verdad; los alias
+# abajo son vistas/derivaciones de ella. No se escribe ningún archivo al
+# importar (solo se lee config/lineas.json).
+_LINEAS = cargar_lineas()
 
-# Prefijos para lineas no listadas (mas especifico primero).
-PREFIJOS_CATEGORIA_AUTO: list[tuple[str, str]] = [
-    ("20", "INDUSTRIAL"),
-    ("21", "INDUSTRIAL"),
-    ("22", "INDUSTRIAL"),
-    ("23", "INDUSTRIAL"),
-    ("30", "CIPTECH"),
-    ("31", "CIPTECH"),
-    ("32", "CIPTECH"),
-    ("33", "CIPTECH"),
-    ("34", "CIPTECH"),
-    ("35", "CIPTECH"),
-    ("36", "CIPTECH"),
-    ("37", "CIPTECH"),
-    ("38", "CIPTECH"),
-    ("39", "CIPTECH"),
-    ("40", "MATERIALES"),
-    ("41", "MATERIALES"),
-    ("50", "MATERIALES"),
-    ("51", "MATERIALES"),
-    ("53", "MATERIALES"),
-    ("54", "MATERIALES"),
-    ("55", "MATERIALES"),
-    ("60", "DESCARTE Y VARIOS"),
-    ("65", "DESCARTE Y VARIOS"),
-    ("98", "DESCARTE Y VARIOS"),
-    ("70", "PRODUCCION"),
-    ("99", "OTROS"),
-]
+# Mapeo nombre de línea → código corto (2 chars), derivado del reporte de
+# stock del API ("0178 - ARCHIVO" → "78", "01MA - MASCOTAS" → "MA").
+# Semilla estática: el reporte es la verdad; el funnel lo sobrescribe
+# dinámicamente por nombre si la semilla no cubre una línea nueva.
+CATEGORIA_POR_LINEA: dict[str, str] = dict(_LINEAS["categoria_por_linea"])
+PREFIJOS_CATEGORIA_AUTO: list[list[str]] = _LINEAS["prefijos_categoria_auto"]
+CATEGORIA_DEFAULT: str = _LINEAS["categoria_default"]
+LINEA_NOMBRE_A_CODIGO: dict[str, str] = _LINEAS["linea_nombre_a_codigo"]
 
-CATEGORIA_DEFAULT = "OTROS"
+# Desambiguacion de linea por GRUPO cuando el NOMBRE designa a mas de una linea.
+# En el ERP, LINEA="ACCESORIOS" agrupa tanto VINIFAN (tijeras, tajadores...) como
+# la linea CD (pinceles Crayola, representada). El ERP NO distingue el codigo
+# por LINEA: la diferencia esta en el GRUPO. Regla de negocio:
+#   ACCESORIOS + grupo PINCELES -> CD  (Crayola, representada)
+#   ACCESORIOS + cualquier otro grupo -> 79 (VINIFAN)
+LINEA_GRUPO_A_CODIGO: dict[tuple[str, str], str] = _parse_linea_grupo(
+    _LINEAS["linea_grupo_a_codigo"]
+)
+
+# Lineas que NO son productos de venta
+LINEAS_EXCLUIR: set[str] = set(_LINEAS["lineas_excluir"])
+
+# Los mismos procesos por CODIGO: el reporte S1 trae "0171 - PRODUCTOS EN
+# PROCESO CIPTECH", no el nombre. Un SKU de proceso nunca se publica aunque
+# tenga stock (es materia prima, no producto vendible).
+LINEAS_PROCESO_CODIGOS: set[str] = set(_LINEAS["lineas_proceso_codigos"])
 
 
 def asignar_categoria(codigo_linea: str) -> str:
@@ -325,73 +253,6 @@ def taxonomias_crayola_nuevas(productos) -> dict[str, str]:
     return nuevos
 
 
-# Mapeo nombre de línea → código corto (2 chars), derivado del reporte de
-# stock del API ("0178 - ARCHIVO" → "78", "01MA - MASCOTAS" → "MA").
-# Semilla estática: el reporte es la verdad; el funnel lo sobrescribe
-# dinámicamente por nombre si la semilla no cubre una línea nueva.
-LINEA_NOMBRE_A_CODIGO = {
-    "PELOTAS": "01",
-    "FORROS": "02",
-    "SENSORIALES": "09",
-    "METALICA": "11",
-    "OTROS": "14",
-    "PEGAMENTOS": "72",
-    "DIDACTICOS": "73",
-    "DIBUJO": "75",
-    "ESCRITURA": "76",
-    "PINTURA": "77",
-    "ARCHIVO": "78",
-    "ACCESORIOS": "79",
-    "PUBLICIDAD": "80",
-    "KITS": "81",
-    "REPRESENTADAS": "85",
-    "MASCOTAS": "MA",
-    "MANUALIDADES": "CE",
-    "SET": "CF",
-    "JUGUETES": "CG",
-    "ACCESORIOS DEPORTIVOS": "AD",
-    "PRODUCTOS INDUSTRIALES": "20",
-    "REPRESENTACIONES INDUSTRIALES": "21",
-    "SEGURIDAD Y SENALIZACION VIAL": "23",
-    "CIPTECH ETIQUETAS": "30",
-    "CIPTECH CINTAS": "31",
-    "CIPTECH CPEI": "32",
-    "CIPTECH CIL": "33",
-    "CIPTECH SUPPLY CHAIN": "35",
-    "MATERIA PRIMA": "40",
-    "MATERIA PRIMA CIPTECH": "41",
-    "MATERIALES AUXILIARES": "50",
-    "REPUESTO PARA MAQUINA": "51",
-    "INSUMOS CONSUMIBLES": "53",
-    "HERRAMIENTAS - CONSUMIBLES": "54",
-    "REPUESTOS,ACCESORIOS Y SUMINIS": "55",
-    "INDUMENTARIA Y EPP": "57",
-    "SCRAP": "60",
-    "MERCADERIAS VARIAS": "65",
-    "ECONOMATO": "66",
-    "PRODUCTOS EN PROCESO": "70",
-    "PRODUCTOS SIN EMBALAJE": "98",
-    "SERVICIOS INDUSTRIALES": "22",
-    "LICITACION": "LI",
-    "VARIOS": "99",
-    "CIPTECH INSPECCION": "34",
-    "CIPTECH PID": "36",
-    "CIPTECH SOFTWARE": "37",
-    "CIPTECH SERVICIOS": "38",
-    "CIPTECH OTROS": "39",
-}
-
-# Desambiguacion de linea por GRUPO cuando el NOMBRE designa a mas de una linea.
-# En el ERP, LINEA="ACCESORIOS" agrupa tanto VINIFAN (tijeras, tajadores...) como
-# la linea CD (pinceles Crayola, representada). El ERP NO distingue el codigo
-# por LINEA: la diferencia esta en el GRUPO. Regla de negocio:
-#   ACCESORIOS + grupo PINCELES -> CD  (Crayola, representada)
-#   ACCESORIOS + cualquier otro grupo -> 79 (VINIFAN)
-LINEA_GRUPO_A_CODIGO = {
-    ("ACCESORIOS", "PINCELES"): "CD",
-}
-
-
 def resolver_codigo_linea_grupo(linea, grupo):
     """Codigo de linea desambiguando por GRUPO (ERP PRODUCTOS.xls).
 
@@ -414,14 +275,6 @@ LINEA_A_CATEGORIA: dict[str, str] = {
     nombre: asignar_categoria(codigo)
     for nombre, codigo in LINEA_NOMBRE_A_CODIGO.items()
 }
-
-# Lineas que NO son productos de venta
-LINEAS_EXCLUIR = {"PRODUCTOS EN PROCESO", "PRODUCTOS EN PROCESO CIPTECH"}
-
-# Los mismos procesos por CODIGO: el reporte S1 trae "0171 - PRODUCTOS EN
-# PROCESO CIPTECH", no el nombre. Un SKU de proceso nunca se publica aunque
-# tenga stock (es materia prima, no producto vendible).
-LINEAS_PROCESO_CODIGOS = {"70", "71"}
 
 
 def generar_nombre_corto(nombre):
@@ -1961,7 +1814,7 @@ def main():
         for cod, cat in sorted(crayolas_nuevas.items()):
             print(f"    {cod} -> {cat}")
         print(
-            "    Agregalas a CATEGORIA_POR_LINEA (scripts/generar_catalogo_base.py)\n"
+            "    Agrégalas a CATEGORIA_POR_LINEA (config/lineas.json)\n"
             "    y a CATEGORIAS (g360-stock-api/app/core/constants.py) para que\n"
             "    la taxonomia quede fija y no dependa de esta generacion."
         )
