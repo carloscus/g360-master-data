@@ -1,5 +1,4 @@
 import threading
-from pathlib import Path
 
 import flet as ft
 import pandas as pd

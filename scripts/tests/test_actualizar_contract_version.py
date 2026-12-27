@@ -8,14 +8,13 @@ El script es determinista, idempotente y sin red: solo inserta/corrige
 
 import ast
 import json
-from pathlib import Path
-
 import sys
+from pathlib import Path
 from pathlib import Path as _P
 
 sys.path.insert(0, str(_P(__file__).resolve().parent.parent))
 
-from actualizar_contract_version import actualizar, CONTRACT_VERSION
+from actualizar_contract_version import CONTRACT_VERSION, actualizar
 
 
 def _escribir_catalogo(ruta: Path, extra_meta=None, con_contract=False) -> None:

@@ -11,22 +11,22 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from generar_catalogo_base import (
-    VERSION,
-    decidir_inclusion,
-    generar_nombre_corto,
-    generar_keywords,
-    generar_output,
-    _safe_float,
-    _clean_ean,
-    _extraer_codigo_linea,
-    asignar_categoria,
-    categoria_venta,
-    nombre_sin_codigo,
-    productos_desde_universo,
-    leer_universo_stock,
-    _agregar_universo,
     LINEA_A_CATEGORIA,
     LINEA_NOMBRE_A_CODIGO,
+    VERSION,
+    _agregar_universo,
+    _clean_ean,
+    _extraer_codigo_linea,
+    _safe_float,
+    asignar_categoria,
+    categoria_venta,
+    decidir_inclusion,
+    generar_keywords,
+    generar_nombre_corto,
+    generar_output,
+    leer_universo_stock,
+    nombre_sin_codigo,
+    productos_desde_universo,
 )
 
 

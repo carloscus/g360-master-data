@@ -40,10 +40,10 @@ from contratos import (
     ALMACENES_S1,
     CONTRATO_ERP,
     CONTRATO_KARDEX,
+    CONTRATO_PLANTILLA_PRECIOS,
     CONTRATO_SKU_BX,
     CONTRATO_SKU_LOGISTICA,
     CONTRATO_SKU_PRECIOS,
-    CONTRATO_PLANTILLA_PRECIOS,
     ErrorContrato,
     almacenes_fuera_de_lista,
     calcular_m3,
@@ -943,12 +943,11 @@ def _skus_guia(data: Path) -> dict[str, str]:
     """{sku: origen} de las guias manuales. Origen: 'SKU_BX', 'precios' o
     'SKU_BX+precios'. Las hojas con contrato roto se omiten (su bloque ya
     lo reporta)."""
+    import openpyxl
     from contratos import (
         CONTRATO_PLANTILLA_DESCUENTOS,
         CONTRATO_PLANTILLA_PRECIOS_FIJOS,
     )
-
-    import openpyxl
 
     guia: dict[str, str] = {}
 

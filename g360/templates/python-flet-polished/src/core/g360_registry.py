@@ -16,11 +16,10 @@ from __future__ import annotations
 import json
 import logging
 import threading
-from pathlib import Path
-from typing import Callable, Any, Dict, List, Optional, Awaitable, Union
-from dataclasses import dataclass, field, asdict
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
-from functools import wraps
+from pathlib import Path
 
 try:
     import asyncio
@@ -54,10 +53,10 @@ class AppMetadata:
     event_schema_version: str = "1.0.0"
     
     # Eventos que esta app puede procesar
-    events: List[str] = field(default_factory=list)
+    events: list[str] = field(default_factory=list)
     
     # Endpoints de comunicacion
-    endpoints: Dict[str, str] = field(default_factory=dict)
+    endpoints: dict[str, str] = field(default_factory=dict)
     
     # Estado de salud
     status: str = "offline"  # online, offline, error, starting
@@ -65,13 +64,13 @@ class AppMetadata:
     uptime: float = 0.0
     
     # Versiones de dependencias
-    dependencies: Dict[str, str] = field(default_factory=dict)
+    dependencies: dict[str, str] = field(default_factory=dict)
     
     def to_dict(self) -> dict:
         return asdict(self)
     
     @classmethod
-    def from_dict(cls, data: dict) -> 'AppMetadata':
+    def from_dict(cls, data: dict) -> AppMetadata:
         # Fallback para campos faltantes (migration)
         missing_fields = set(cls.__dataclass_fields__.keys()) - set(data.keys())
         for field_name in missing_fields:
@@ -101,7 +100,7 @@ class EventCallback:
         self.callback = callback
         self.is_async = is_async
     
-    async def __call__(self, data: Optional[dict] = None):
+    async def __call__(self, data: dict | None = None):
         """Ejecutar el callback, manejando sync/async."""
         if self.is_async:
             return await self.callback(data)
@@ -147,9 +146,9 @@ class G360EventBus:
         if self._initialized:
             return
         self._initialized = True
-        self._subscribers: Dict[str, List[EventCallback]] = {}
-        self._app_registry: Dict[str, AppMetadata] = {}
-        self._history: List[dict] = []
+        self._subscribers: dict[str, list[EventCallback]] = {}
+        self._app_registry: dict[str, AppMetadata] = {}
+        self._history: list[dict] = []
         self._max_history = 100
         self._version = "1.0.0"
     
@@ -179,7 +178,7 @@ class G360EventBus:
         sub_id = f"{event_pattern}:{len(self._subscribers[event_pattern]) - 1}"
         return sub_id
     
-    def unsubscribe(self, event_pattern: str, callback: Optional[Callable] = None):
+    def unsubscribe(self, event_pattern: str, callback: Callable | None = None):
         """
         Desuscribir de un evento.
         
@@ -206,7 +205,7 @@ class G360EventBus:
         """Eliminar todas las suscripciones."""
         self._subscribers.clear()
     
-    async def publish(self, event: str, data: Optional[dict] = None):
+    async def publish(self, event: str, data: dict | None = None):
         """
         Publicar un evento de forma asincrona.
         
@@ -249,7 +248,7 @@ class G360EventBus:
         
         return results
     
-    def publish_sync(self, event: str, data: Optional[dict] = None):
+    def publish_sync(self, event: str, data: dict | None = None):
         """
         Publicar un evento de forma sincrona (para usar fuera de async context).
         
@@ -310,7 +309,7 @@ class G360EventBus:
                 return False
         return True
     
-    def get_history(self, limit: int = 10) -> List[dict]:
+    def get_history(self, limit: int = 10) -> list[dict]:
         """Obtener historial de eventos."""
         return self._history[-limit:]
     
@@ -318,7 +317,7 @@ class G360EventBus:
         """Obtener cantidad total de suscripciones."""
         return sum(len(cbs) for cbs in self._subscribers.values())
     
-    def get_event_names(self) -> List[str]:
+    def get_event_names(self) -> list[str]:
         """Obtener todos los patrones de eventos suscritos."""
         return list(self._subscribers.keys())
 
@@ -335,10 +334,10 @@ class G360AppRegistry:
     - Limpiar apps offline
     """
     
-    def __init__(self, registry_file: Optional[Path] = None):
+    def __init__(self, registry_file: Path | None = None):
         self.registry_file = registry_file or REGISTRY_FILE
         self.registry_file.parent.mkdir(parents=True, exist_ok=True)
-        self._apps: Dict[str, AppMetadata] = {}
+        self._apps: dict[str, AppMetadata] = {}
         self._schema_version = REGISTRY_SCHEMA_VERSION
         self._load_registry()
     
@@ -360,31 +359,31 @@ class G360AppRegistry:
             self._save_registry()
             logger.info(f"App unregistered: {app_name}")
     
-    def get_app(self, app_name: str) -> Optional[AppMetadata]:
+    def get_app(self, app_name: str) -> AppMetadata | None:
         """Obtener metadatos de una app."""
         return self._apps.get(app_name)
     
-    def list_apps(self) -> List[AppMetadata]:
+    def list_apps(self) -> list[AppMetadata]:
         """Listar todas las apps registradas."""
         return list(self._apps.values())
     
-    def list_online_apps(self) -> List[AppMetadata]:
+    def list_online_apps(self) -> list[AppMetadata]:
         """Listar solo apps online."""
         return [app for app in self._apps.values() if app.status == "online"]
     
-    def find_by_skill(self, skill: str) -> List[AppMetadata]:
+    def find_by_skill(self, skill: str) -> list[AppMetadata]:
         """Buscar apps por skill."""
         return [app for app in self._apps.values() if app.skill == skill]
     
-    def find_by_framework(self, framework: str) -> List[AppMetadata]:
+    def find_by_framework(self, framework: str) -> list[AppMetadata]:
         """Buscar apps por framework."""
         return [app for app in self._apps.values() if app.framework == framework]
     
-    def find_by_event(self, event: str) -> List[AppMetadata]:
+    def find_by_event(self, event: str) -> list[AppMetadata]:
         """Buscar apps que manejan un evento especifico."""
         return [app for app in self._apps.values() if event in app.events]
     
-    def find_recent_apps(self, max_age_seconds: int = 300) -> List[AppMetadata]:
+    def find_recent_apps(self, max_age_seconds: int = 300) -> list[AppMetadata]:
         """Buscar apps vistas recientemente."""
         return [app for app in self._apps.values() if app.is_recent(max_age_seconds)]
     
@@ -476,8 +475,8 @@ def register_g360_app(
     version: str,
     skill: str,
     framework: str = "flet",
-    events: Optional[List[str]] = None,
-    endpoints: Optional[Dict[str, str]] = None,
+    events: list[str] | None = None,
+    endpoints: dict[str, str] | None = None,
     description: str = "",
 ) -> AppMetadata:
     """
@@ -509,7 +508,7 @@ def register_g360_app(
     return app
 
 
-def unsubscribe_g360_event(event_pattern: str, callback: Optional[Callable] = None):
+def unsubscribe_g360_event(event_pattern: str, callback: Callable | None = None):
     """Desuscribir de un evento G360."""
     bus = get_event_bus()
     bus.unsubscribe(event_pattern, callback)
@@ -526,19 +525,19 @@ def subscribe_g360_event(event_pattern: str, callback: Callable) -> str:
     return bus.subscribe(event_pattern, callback)
 
 
-async def publish_g360_event(event: str, data: Optional[dict] = None):
+async def publish_g360_event(event: str, data: dict | None = None):
     """Publicar un evento G360 (async)."""
     bus = get_event_bus()
     return await bus.publish(event, data)
 
 
-def publish_g360_event_sync(event: str, data: Optional[dict] = None):
+def publish_g360_event_sync(event: str, data: dict | None = None):
     """Publicar un evento G360 (sync)."""
     bus = get_event_bus()
     return bus.publish_sync(event, data)
 
 
-def discover_apps(skill: Optional[str] = None, online_only: bool = True) -> List[AppMetadata]:
+def discover_apps(skill: str | None = None, online_only: bool = True) -> list[AppMetadata]:
     """
     Descubrir apps G360 registradas.
     

@@ -5,8 +5,8 @@ Main entry point with argparse-based CLI structure
 """
 
 import argparse
-import sys
 import os
+import sys
 from pathlib import Path
 
 VERSION = "1.0.0"

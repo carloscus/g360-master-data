@@ -1017,3 +1017,9 @@ xlwt>=1.3.0           # solo para simular_actualizacion.py (reportes .xls)
 
 ---
 **Marca**: G360 · **Autor**: Carlos Cusi
+
+
+## Licencia
+
+Este proyecto se distribuye bajo la licencia [MIT](LICENSE).
+

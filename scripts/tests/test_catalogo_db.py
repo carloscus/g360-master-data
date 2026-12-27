@@ -17,7 +17,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from generar_catalogo_db import (  # noqa: E402
+from generar_catalogo_db import (
     MSG_OBSOLETA,
     USER_VERSION,
     build_db,

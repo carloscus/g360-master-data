@@ -1,10 +1,14 @@
 import unittest
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
+
 import numpy as np
 import pandas as pd
-
-from core.ingestion import estabilizar_excel_crudo, _limpiar_cabecera, _coincide_keywords
+from core.ingestion import (
+    _coincide_keywords,
+    _limpiar_cabecera,
+    estabilizar_excel_crudo,
+)
 
 
 class TestLimpiarCabecera(unittest.TestCase):

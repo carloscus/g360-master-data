@@ -16,10 +16,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from generar_catalogo_base import (  # noqa: E402
+from generar_catalogo_base import (
     LINEA_GRUPO_A_CODIGO,
-    PREFIJOS_CATEGORIA_AUTO,
     PREFIJO_MARCA_A_CATEGORIA,
+    PREFIJOS_CATEGORIA_AUTO,
     asignar_categoria,
     categoria_de_producto,
     codigo_linea_crayola,

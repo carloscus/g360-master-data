@@ -19,9 +19,8 @@ BASE_DIR = Path(__file__).resolve().parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from src.app import G360App  # noqa: E402
-from src.core.constants import LOG_PATH  # noqa: E402
-
+from src.app import G360App
+from src.core.constants import LOG_PATH
 
 _logger = logging.getLogger("g360.app")
 if not _logger.handlers:

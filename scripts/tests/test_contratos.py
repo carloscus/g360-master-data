@@ -11,7 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from contratos import (  # noqa: E402
+from contratos import (
     ALMACENES_S1,
     CONTRATO_ERP,
     CONTRATO_SKU_BX,
@@ -31,7 +31,7 @@ from contratos import (  # noqa: E402
     resolver_columnas,
     sku_texto,
 )
-from validar_encabezados import (  # noqa: E402
+from validar_encabezados import (
     clasificar_guia,
     validar_guia_vs_maestros,
 )
@@ -467,7 +467,6 @@ class TestLeerErpPorNombre:
 
     def test_hoja_renombrada_con_una_sola_hoja(self, tmp_path):
         import xlwt
-
         from generar_catalogo_base import leer_erp
 
         libro = xlwt.Workbook(encoding="utf-8")

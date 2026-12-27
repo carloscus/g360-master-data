@@ -14,14 +14,14 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from validar_taxonomia import (  # noqa: E402
+from generar_catalogo_base import CATEGORIA_POR_LINEA
+from validar_taxonomia import (
     CATALOGO_POR_DEFECTO,
     LINEAS_CRAYOLA,
     LINEAS_VINIFAN_PURA,
     _taxonomia_api_stock,
     validar,
 )
-from generar_catalogo_base import CATEGORIA_POR_LINEA  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent.parent
 

@@ -7,6 +7,7 @@ subtexto opcional. Clickable para abrir dialogos detallados.
 from __future__ import annotations
 
 import flet as ft
+
 from src.config.theme import rgba
 
 

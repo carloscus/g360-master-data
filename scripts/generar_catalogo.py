@@ -6,8 +6,8 @@ Autor: CCUSI | v1.0.0
 """
 import argparse
 import json
-import sys
 import re
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -167,7 +167,7 @@ def leer_excel(ruta):
             idx_desc = {h: i for i, h in enumerate(hdrs_desc) if h}
             
             # Detectar columnas de descuento dinámicamente (desc1, desc2, desc3, etc.)
-            desc_cols = sorted([h for h in idx_desc.keys() if h.startswith('desc') and h[4:].isdigit()])
+            desc_cols = sorted([h for h in idx_desc if h.startswith('desc') and h[4:].isdigit()])
             
             for row in ws_desc.iter_rows(min_row=2, values_only=True):
                 if not any(row):

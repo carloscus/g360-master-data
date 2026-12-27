@@ -476,8 +476,7 @@ def _clean_ean(val):
     s = str(val).strip()
     if not s or s == "0":
         return ""
-    if s.endswith(".0"):
-        s = s[:-2]
+    s = s.removesuffix(".0")
     return s
 
 

@@ -18,7 +18,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from simular_actualizacion import (  # noqa: E402
+from simular_actualizacion import (
     FILAS_NUEVAS,
     SKU_ESCENARIO_1,
     SKU_ESCENARIO_2,

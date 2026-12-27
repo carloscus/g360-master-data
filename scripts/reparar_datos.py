@@ -28,11 +28,10 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from contratos import normalizar_encabezado, sku_texto
 from openpyxl import load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
-
-from contratos import normalizar_encabezado, sku_texto
 
 RAIZ = Path(__file__).resolve().parent.parent
 DATA = RAIZ / "data"
@@ -58,7 +57,6 @@ COLUMNA_PRECIOS_EXTRA = (
 def _skus_del_erp(ruta: Path) -> dict[int, list[str]]:
     """Indice {valor_numerico: [skus]} del ERP para reparar SKUs numericos."""
     import xlrd
-
     from contratos import encabezados_xls
 
     indice: dict[int, list[str]] = {}

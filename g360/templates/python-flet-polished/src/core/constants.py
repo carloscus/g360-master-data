@@ -1,6 +1,5 @@
-from pathlib import Path
 import logging
-import os
+from pathlib import Path
 
 _logger = logging.getLogger("g360.app")
 

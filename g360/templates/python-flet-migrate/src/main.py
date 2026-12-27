@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+
 import flet as ft
 from core.g360_theme import G360Theme
 

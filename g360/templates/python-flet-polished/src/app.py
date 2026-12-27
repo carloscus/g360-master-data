@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import threading
 import time
 import traceback
@@ -14,19 +15,16 @@ from src.config.theme import get_colors, load_theme_preference, save_theme_prefe
 from src.core.constants import (
     AUTO_REFRESH_INTERVAL,
     CACHE_FILE,
-    VERSION_CACHE_FILE,
-    VERSION_CHECK_INTERVAL,
-    WINDOW_WIDTH,
     WINDOW_HEIGHT,
-    WINDOW_MIN_WIDTH,
     WINDOW_MIN_HEIGHT,
-    get_local_version,
+    WINDOW_MIN_WIDTH,
+    WINDOW_WIDTH,
     get_app_name,
+    get_local_version,
 )
+from src.core.g360_registry import register_g360_app
 from src.ui.dashboard import Dashboard
-from src.core.g360_registry import register_g360_app, get_event_bus
 
-import logging
 _log_logger = logging.getLogger("g360.app")
 if not _log_logger.handlers:
     from logging.handlers import RotatingFileHandler
@@ -163,7 +161,7 @@ class G360App:
         sample_path = Path(__file__).resolve().parent.parent / "assets" / "data" / "sample_data.json"
         cache, ts = _load_cache()
         if cache:
-            _log(f"_build: loading cached data...")
+            _log("_build: loading cached data...")
             self._raw_data = cache
             self._cache_timestamp = ts
             _, initial_hash = _data_changed(cache, None)
@@ -337,9 +335,9 @@ class G360App:
                 self.dashboard._show_snack("Datos actualizados correctamente")
         except Exception as ex:
             _log(f"_load_data: EXCEPTION: {traceback.format_exc()}")
-            self.dashboard.status_text.value = f"Error: {str(ex)}"
+            self.dashboard.status_text.value = f"Error: {ex!s}"
             self.dashboard.status_text.color = "#ef4444"
-            self.dashboard._show_snack(f"Fallo en la descarga: {str(ex)}", is_error=True)
+            self.dashboard._show_snack(f"Fallo en la descarga: {ex!s}", is_error=True)
             self.dashboard.set_offline(True)
             if not self._raw_data:
                 self.dashboard._set_empty_state_status("Error de conexión", self.dashboard.c["error"])

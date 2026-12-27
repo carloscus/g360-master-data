@@ -5,7 +5,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-
 _KEYWORDS_ID = [
     "sku", "codigo", "cod_art", "articulo", "id_cliente", "doc_cliente",
     "id_vendedor", "id_linea", "id_grupo", "id_tipo", "id_familia",
@@ -480,7 +479,7 @@ def estabilizar_excel_crudo(ruta_archivo: str | Path) -> tuple[pd.DataFrame, dic
     if "moneda" in df.columns:
         monedas = df["moneda"].dropna().unique()
         monedas_str = [str(m).strip().upper() for m in monedas]
-        validas = {"SOL", "S/.", "PEN", "S/."}
+        validas = {"SOL", "S/.", "PEN"}
         if not all(m in validas for m in monedas_str):
             raras = [m for m in monedas_str if m not in validas]
             alertas.append(f"moneda: valores no esperados: {raras}")

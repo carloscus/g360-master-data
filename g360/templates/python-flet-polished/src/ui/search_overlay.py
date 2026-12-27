@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 
 import flet as ft
+
 from src.config.theme import rgba
 
 

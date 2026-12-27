@@ -12,10 +12,10 @@ Patrones disponibles:
 """
 from __future__ import annotations
 
-import threading
 from datetime import datetime
 
 import flet as ft
+
 from src.config.theme import get_colors, rgba
 from src.ui.kpi_card import KPICard
 from src.ui.search_overlay import SearchOverlay

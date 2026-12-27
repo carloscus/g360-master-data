@@ -14,8 +14,6 @@ Heredar y sobrescribir los metodos segun el dominio de cada app.
 """
 
 from datetime import datetime
-from pathlib import Path
-
 
 APP_AUTHOR = "g360-app-polished"
 APP_NAME = "G360"
@@ -93,7 +91,7 @@ class BaseProcessor:
             title: Titulo del reporte
         """
         from openpyxl import Workbook
-        from openpyxl.styles import PatternFill, Font, Alignment
+        from openpyxl.styles import Alignment, Font, PatternFill
 
         wb = Workbook()
         wb.properties.creator = APP_AUTHOR
