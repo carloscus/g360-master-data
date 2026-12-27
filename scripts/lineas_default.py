@@ -1,4 +1,4 @@
-# Auto-generado por scripts/extraer_lineas.py desde scripts/generar_catalogo_base.py. No editar a mano.
+# Auto-generado por scripts/extraer_lineas.py desde config/lineas.json. No editar a mano.
 
 LINEAS_DEFAULT = {
   "categoria_por_linea": {

@@ -60,6 +60,11 @@ g360-master-data/
 │   ├── SKU_BX.xlsx             ← molde vacío (columnas de caja + fórmulas m³)
 │   └── plantilla_precios.xlsx  ← molde vacío (DESC1..6 como fracción)
 │
+├── config/
+│   ├── lineas.json             ← Taxonomía de líneas (FUENTE DE VERDAD: EDITAR AQUÍ)
+│   ├── almacenes.json          ← Almacenes publicados/permitidos
+│   └── guia_ignorados.json     ← SKUs ya revisados que se silencian en la guía
+│
 ├── output/
 │   └── catalogo_productos.json ← Catálogo generado (~3.6k SKUs) — ÚNICA FUENTE
 └── data/
@@ -79,6 +84,8 @@ g360-master-data/
 │   ├── consultar_por_taxonomia.py ← Consulta autónoma por jerarquía (KARDEX → JSON)
 │   ├── simular_actualizacion.py ← Simula el ciclo de actualización de código (SKU nuevo)
 │   ├── validar_taxonomia.py     ← Validación cruzada de taxonomía (master-data ↔ stock-api)
+│   ├── extraer_lineas.py      ← Regenera scripts/lineas_default.py desde config/lineas.json
+│   ├── lineas_default.py      ← Fallback embebido de la taxonomía (auto-generado, no editar)
 │   ├── ver_estado.py           ← Muestra estado del catálogo generado
 │   ├── verificar.ps1           ← UN comando de verificación (bootstrap + tests + lint)
 │   └── tests/                   ← Tests unitarios (pytest)
@@ -690,7 +697,7 @@ Si aparece una sub-marca nueva (CH, CI…), el generador:
 
 Para dejarla fija, completar este checklist:
 
-1. `scripts/generar_catalogo_base.py`: agregar `"CH": "REPRESENTADAS"` a `CATEGORIA_POR_LINEA` (y a `LINEA_NOMBRE_A_CODIGO` si el nombre de línea es nuevo).
+1. `config/lineas.json`: agregar `"CH": "REPRESENTADAS"` a `categoria_por_linea` (y a `linea_nombre_a_codigo` si el nombre de línea es nuevo); después correr `python scripts/extraer_lineas.py` para regenerar el fallback `scripts/lineas_default.py`.
 2. `g360-stock-api/app/core/constants.py`: agregar `"CH"` a la lista `CATEGORIAS["REPRESENTADAS"]`.
 3. Validar con el checkout hermano presente: `python scripts/validar_taxonomia.py` (si el test cross-repo se salta, el hermano no está en la ruta esperada — ver `scripts/tests/test_validacion_taxonomia.py:171`).
 4. Regenerar y subir el catálogo con `actualizar_catalogo.bat`.
@@ -735,10 +742,12 @@ La tabla muestra `SKU_KARDEX -> SKU_JSON` cuando difieren (`1011019 -> 011019`).
 python -m pytest scripts/tests -q
 ```
 
-257 tests: generación (inclusión, taxonomía, SKUs exactos sin enlaces,
+277 tests: generación (inclusión, taxonomía, SKUs exactos sin enlaces,
 cobertura, universo S1, IDs de jerarquía y almacenes por SKU), contrato de encabezados (normalización, alias,
 duplicados, columnas corridas, anclas del S1, cajas/m³), revisión de guía,
-robustez de la validación y BD derivada (32 tests: build, `--check`, sha256, invariantes y regresión).
+robustez de la validación, migración de la taxonomía a `config/lineas.json`
+(20 tests: `cargar_lineas`, duplicados, fallback y aliases del generador) y
+BD derivada (32 tests: build, `--check`, sha256, invariantes y regresión).
 
 Los tests de la BD derivada **derivan sus expectativas del JSON versionado**
 (`metadata.total_productos`, `len(productos)`, `metadata.universo_skus`) y

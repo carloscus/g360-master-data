@@ -32,9 +32,10 @@ def _cargar_catalogo(ruta: Path) -> dict:
 def _asignacion_nombre(nodo) -> str | None:
     """Nombre del objetivo de una asignacion (Assign o AnnAssign).
 
-    Las taxonomias se declaran anotadas (`CATEGORIA_POR_LINEA: dict[str, str] = ...`),
-    que en el AST es AnnAssign y no Assign: si solo se busca Assign, el chequeo
-    se pasa sin revisar nada.
+    Algunas constantes se declaran anotadas (`NOMBRE: dict[str, str] = ...`), que
+    en el AST es AnnAssign y no Assign: si solo se busca Assign, el chequeo se
+    pasa sin revisar nada. Hoy se usa para leer la taxonomia del API de stock
+    (la taxonomia local vive en config/lineas.json).
     """
     if isinstance(nodo, ast.Assign):
         for t in nodo.targets:
