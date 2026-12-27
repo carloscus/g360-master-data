@@ -26,7 +26,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 if __name__ == "__main__" and __package__ is None:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from contratos import emparejar_skus, leer_kardex
+from contratos import emparejar_skus, leer_kardex  # noqa: E402
 
 CAMPOS_JERARQUIA = (
     ("linea", "linea_id"),

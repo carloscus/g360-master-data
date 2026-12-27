@@ -37,7 +37,7 @@ except AttributeError:  # pragma: no cover - Python < 3.7
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "scripts"))
 
-from generar_catalogo_base import (
+from generar_catalogo_base import (  # noqa: E402
     generar_output,
     leer_erp,
     leer_unbx,
