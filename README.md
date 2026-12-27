@@ -162,10 +162,10 @@ y corre `--check` para confirmar que refleja el artefacto (sha256, conteos,
 `user_version`, 7 tablas). Si falla, imprime `BD obsoleta o dañada: regenerar`.
 El build es offline (solo stdlib) y no toca `output/`.
 
-Aritmética del cruce (`cruce_s1`, `incluido=true`) en la corrida del 2026-12-02:
-`ok=2225` (catálogo∩universo), `sin_catalogo=0` (universo∖catálogo),
-`sin_s1=1397` (catálogo∖universo), unión=3622. El universo S1 trae 2231 SKUs
-crudos; `universo_skus` publica los 2225 vendibles (excluye líneas de proceso)
+Aritmética del cruce (`cruce_s1`, `incluido=true`) en la corrida del 2026-12-23:
+`ok=2247` (catálogo∩universo), `sin_catalogo=0` (universo∖catálogo),
+`sin_s1=1409` (catálogo∖universo), unión=3656. El universo S1 trae 2249 SKUs
+crudos; `universo_skus` publica los 2247 vendibles (excluye líneas de proceso)
 y todos están en el catálogo. Las cifras exactas salen de
 `metadata.universo_skus`, no del README.
 
@@ -355,7 +355,7 @@ en guía (SKU_BX) ∨ stock > 0 ∨ compromiso > 0 ∨ (vigente ∧ precio > 0)
 | SKU con stock/compromiso y **sin precio** | **Incluido** con `cotizable: false`, `por_activar: true` |
 | SKUs duplicados en ERP | Solo el primero |
 | SKUs en guía sin ERP | Advertencia y se omiten (ej. `04058`) |
-| **Productos finales** | **3.622 SKUs** en la corrida del 2026-12-02 (el vigente es `metadata.total_productos`) |
+| **Productos finales** | **3.656 SKUs** en la corrida del 2026-12-23 (el vigente es `metadata.total_productos`) |
 
 El precio ya **no decide la presencia**: decide la **cotizabilidad**. Un SKU sin
 precio puede estar publicado (hay producto físico), pero se marca `por_activar`
@@ -375,8 +375,8 @@ Crayola), pero para venta se publica además `categoria_venta`:
 | `REVISION_VENTA` | Está en el catálogo (hay producto), pero **no se cotiza** hasta que comercial revise |
 
 `REVISION_VENTA` agrupa MATERIALES, INDUSTRIAL, CIPTECH, PUBLICIDAD,
-DESCARTE Y VARIOS, OTROS, etc. Distribución de la corrida del 2026-12-02:
-**REVISION_VENTA 1.244 / VINIFAN 949 / REPRESENTADAS 839 / VINIBALL 590**
+DESCARTE Y VARIOS, OTROS, etc. Distribución de la corrida del 2026-12-23:
+**REVISION_VENTA 1.283 / VINIFAN 947 / REPRESENTADAS 840 / VINIBALL 586**
 (el vigente sale de `metadata.estadisticas.por_categoria_venta`).
 
 > **`OTROS` (14) ≠ `VARIOS` (99).** No son dos nombres para lo mismo: la
