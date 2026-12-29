@@ -18,6 +18,10 @@ if (-not (Test-Path $py)) {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
+Write-Host "== alias index: generar_field_aliases.py --check =="
+& $py scripts\generar_field_aliases.py --check
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
 Write-Host "== pytest (scripts/tests) =="
 & $py -m pytest scripts/tests -q
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

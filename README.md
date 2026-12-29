@@ -64,6 +64,8 @@ g360-master-data/
 │   ├── lineas.json             ← Taxonomía de líneas (FUENTE DE VERDAD: EDITAR AQUÍ)
 │   ├── almacenes.json          ← Almacenes publicados/permitidos
 │   └── guia_ignorados.json     ← SKUs ya revisados que se silencian en la guía
+├── contracts/
+│   └── catalogo-productos.json ← Contrato de campos 1.1.0 (catalogo de productos)
 │
 ├── output/
 │   └── catalogo_productos.json ← Catálogo generado (~3.6k SKUs) — ÚNICA FUENTE
@@ -88,6 +90,7 @@ g360-master-data/
 │   ├── lineas_default.py      ← Fallback embebido de la taxonomía (auto-generado, no editar)
 │   ├── ver_estado.py           ← Muestra estado del catálogo generado
 │   ├── verificar.ps1           ← UN comando de verificación (bootstrap + tests + lint)
+│   ├── generar_field_aliases.py ← Genera el índice de alias de campos (contrato 1.1.0)
 │   └── tests/                   ← Tests unitarios (pytest)
 │
 ├── actualizar_catalogo.bat     ← Workflow interactivo + modo automático (--auto)
@@ -145,7 +148,8 @@ Un solo comando deja el repo listo y en verde (es el que declara `AGENTS.md`):
 
 - **Primera vez**: crea `.venv` e instala `requirements.txt` (red solo esa vez).
 - **Después**: corre 100% offline, sin activar el venv a mano.
-- Corre `pytest` (`scripts/tests/`) y `ruff check scripts` (política en `ruff.toml`).
+- Corre `generar_field_aliases.py --check` (índice de alias del contrato 1.1.0),
+  `pytest` (`scripts/tests/`) y `ruff check scripts` (política en `ruff.toml`).
 - Con el venv ya activo también vale `pytest` a secas (un `conftest.py` raíz
   acota la recolección a `scripts/tests/`: los `test_*.py` de `g360/` son
   templates de la CLI, no tests de este repo).
@@ -168,6 +172,16 @@ obligatoria para generar en modo offline con `G360_S1_CACHE`).
 y corre `--check` para confirmar que refleja el artefacto (sha256, conteos,
 `user_version`, 7 tablas). Si falla, imprime `BD obsoleta o dañada: regenerar`.
 El build es offline (solo stdlib) y no toca `output/`.
+
+### Contrato de campos 1.1.0
+`contracts/catalogo-productos.json` publica el contrato de campos (schemaVersion
+`1.1.0`, version `3.8.0`, 35 campos, `producerRef`, `artifactRef` y un único
+consumer `g360-stock-api`) junto al índice de alias determinista
+`output/catalogo_productos.field-aliases.json`. El generador es
+`scripts/generar_field_aliases.py`; `verificar.ps1` ejecuta su modo `--check`
+antes de pytest. Ver `docs/CONTRATOS.md` para el procedimiento de regeneración,
+los hashes pinneados y el uso de `g360 contracts check .` (modo local, nunca
+`--ecosystem` hasta Q-026c-1).
 
 Aritmética del cruce (`cruce_s1`, `incluido=true`) en la corrida del 2026-12-23:
 `ok=2247` (catálogo∩universo), `sin_catalogo=0` (universo∖catálogo),

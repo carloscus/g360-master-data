@@ -62,7 +62,7 @@ def _guardar_json(ruta: Path, datos: dict, terminador_original: str) -> None:
     o no en salto de línea, para que el diff sea estrictamente la clave
     insertada y nada más.
     """
-    with ruta.open("w", encoding="utf-8") as f:
+    with ruta.open("w", encoding="utf-8", newline="\n") as f:
         json.dump(datos, f, ensure_ascii=False, indent=2)
         f.write(terminador_original)
 

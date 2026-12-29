@@ -1,0 +1,298 @@
+{
+  "schemaVersion": "1.0.0",
+  "contractVersion": "3.8.0",
+  "fields": [
+    {
+      "canonical": "almacenes",
+      "aliases": [
+        "ALMACEN",
+        "colIdAlmacen"
+      ],
+      "type": "array",
+      "required": true
+    },
+    {
+      "canonical": "categoria",
+      "aliases": [],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "categoria_venta",
+      "aliases": [],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "compromiso",
+      "aliases": [],
+      "type": "boolean",
+      "required": true
+    },
+    {
+      "canonical": "cotizable",
+      "aliases": [],
+      "type": "boolean",
+      "required": true
+    },
+    {
+      "canonical": "derivado_de",
+      "aliases": [],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "descontinuado",
+      "aliases": [
+        "FLG_DESCONTINUADO",
+        "DESCONTINUADO"
+      ],
+      "type": "boolean",
+      "required": true
+    },
+    {
+      "canonical": "dimensiones_caja",
+      "aliases": [
+        "LARGO_CM",
+        "LARGO",
+        "ANCHO_CM",
+        "ANCHO",
+        "ALTO_CM",
+        "ALTO",
+        "PESO_CAJA_KG",
+        "PESO_CAJA",
+        "M3_CAJA",
+        "M3_UNIDAD"
+      ],
+      "type": "null",
+      "required": false
+    },
+    {
+      "canonical": "ean13",
+      "aliases": [
+        "COD_EAN",
+        "EAN13"
+      ],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "ean14",
+      "aliases": [
+        "COD_EAN_14",
+        "EAN14"
+      ],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "en_guia",
+      "aliases": [],
+      "type": "boolean",
+      "required": true
+    },
+    {
+      "canonical": "estado_linea",
+      "aliases": [
+        "ESTADO_LINEA",
+        "ESTADO"
+      ],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "familia",
+      "aliases": [
+        "FAMILIA",
+        "colNomFamilia"
+      ],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "familia_id",
+      "aliases": [
+        "colIdFamilia"
+      ],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "grupo",
+      "aliases": [
+        "GRUPO",
+        "colNomGrupo"
+      ],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "grupo_id",
+      "aliases": [
+        "colIdGrupo"
+      ],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "keywords",
+      "aliases": [],
+      "type": "array",
+      "required": true
+    },
+    {
+      "canonical": "linea",
+      "aliases": [
+        "LINEA",
+        "colIdLinea"
+      ],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "linea_codigo",
+      "aliases": [],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "linea_nombre",
+      "aliases": [
+        "colNomLinea"
+      ],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "nombre",
+      "aliases": [
+        "NOMBRE",
+        "DESCRIPCION",
+        "ARTICULO",
+        "colNomArticulo"
+      ],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "nombre_corto",
+      "aliases": [],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "orden",
+      "aliases": [
+        "ORDEN",
+        "N",
+        "N°",
+        "NRO"
+      ],
+      "type": "integer",
+      "required": true
+    },
+    {
+      "canonical": "origen",
+      "aliases": [],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "peso_kg",
+      "aliases": [
+        "CAN_KG_UM",
+        "PESO",
+        "PESO_KG"
+      ],
+      "type": "number",
+      "required": true
+    },
+    {
+      "canonical": "por_activar",
+      "aliases": [],
+      "type": "boolean",
+      "required": true
+    },
+    {
+      "canonical": "precio",
+      "aliases": [
+        "PRECIO",
+        "PRECIO_LISTA"
+      ],
+      "type": "number",
+      "required": true
+    },
+    {
+      "canonical": "predespacho_snapshot",
+      "aliases": [
+        "PREDESPACHO",
+        "PEDIDO"
+      ],
+      "type": "integer",
+      "required": true
+    },
+    {
+      "canonical": "sku",
+      "aliases": [
+        "CODIGO",
+        "SKU",
+        "colIdArticulo"
+      ],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "stock_snapshot",
+      "aliases": [
+        "STOCK"
+      ],
+      "type": "integer",
+      "required": true
+    },
+    {
+      "canonical": "tipo",
+      "aliases": [
+        "TIPO",
+        "colNomTipo"
+      ],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "tipo_id",
+      "aliases": [
+        "colIdTipo"
+      ],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "um",
+      "aliases": [
+        "UM",
+        "UNIDAD DE MEDIDA",
+        "U.M.",
+        "colIdUM"
+      ],
+      "type": "string",
+      "required": true
+    },
+    {
+      "canonical": "un_bx",
+      "aliases": [
+        "UN_BX",
+        "U_BX",
+        "U/BOX",
+        "UNIDADES_POR_CAJA"
+      ],
+      "type": "integer",
+      "required": true
+    },
+    {
+      "canonical": "vigente",
+      "aliases": [],
+      "type": "boolean",
+      "required": true
+    }
+  ]
+}

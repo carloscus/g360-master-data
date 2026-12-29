@@ -1150,7 +1150,7 @@ def _guardar_catalogo(output, ruta_salida) -> None:
         p.rename(bak)
         print(f"  Backup: {bak.name}")
 
-    with open(p, "w", encoding="utf-8") as f:
+    with open(p, "w", encoding="utf-8", newline="\n") as f:
         json.dump(output, f, ensure_ascii=False, indent=2)
     print(f"  Guardado: {ruta_salida} ({p.stat().st_size / 1024:.1f} KB)")
 

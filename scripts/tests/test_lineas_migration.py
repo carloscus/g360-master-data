@@ -354,9 +354,14 @@ def test_golden_capa_c_construir_metadata_determinista():
 
 
 def test_output_sin_cambios():
-    """git status --short output/ esta vacio (no se regenera el catalogo)."""
+    """git status --short output/ esta vacio (no se regenera el catalogo).
+
+    output/catalogo_productos.field-aliases.json es el nuevo entregable
+    permitido (indice de alias del contrato 1.1.0); se excluye para no
+    romper el test cuando aun no este commiteado.
+    """
     resultado = subprocess.run(
-        ["git", "status", "--short", "output/"],
+        ["git", "status", "--short", "output/", ":(exclude)output/*.field-aliases.json"],
         cwd=RAIZ,
         capture_output=True,
         text=True,

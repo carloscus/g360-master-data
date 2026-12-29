@@ -1,0 +1,38 @@
+{
+  "version": "1.0",
+  "descripcion": "Fixture 100% sintetico para pruebas de conciliacion SKU (Q-026b). No representa datos reales.",
+  "kardex": [
+    {
+      "colIdArticulo": "ART-001",
+      "colNomArticulo": "PELOTA DE FUTBOL",
+      "colIdAlmacen": "ALM-01",
+      "colIdUM": "UN",
+      "colIdGrupo": "GRP-01",
+      "colNomGrupo": "GRUPO UNO",
+      "stock": 10,
+      "predespacho": 2
+    },
+    {
+      "colIdArticulo": "SOLO-K",
+      "colNomArticulo": "SOLO EN KARDEX",
+      "colIdAlmacen": "ALM-02",
+      "colIdUM": "UND",
+      "colIdGrupo": "GRP-02",
+      "colNomGrupo": "GRUPO DOS",
+      "stock": 5,
+      "predespacho": 0
+    }
+  ],
+  "catalogo": [
+    {
+      "sku": "ART-001",
+      "nombre": "PELOTA DE FUTBOL",
+      "um": "UN"
+    },
+    {
+      "sku": "SOLO-C",
+      "nombre": "SOLO EN CATALOGO",
+      "um": "UND"
+    }
+  ]
+}
